@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borang Laporan Prestasi Bulanan KKP</title>
+    
+    <!-- External libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- Add Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+        }
+        
+        .header {
+            width: 100%;
+            max-width: 900px;
+            background: #4a6cf7;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 0;
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .notice-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        
+        .notice-title {
+            background-color: #e9ecef;
+            padding: 8px;
+            margin: -12px -12px 10px -12px;
+            border-bottom: 1px solid #ddd;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .notice-title i {
+            margin-right: 8px;
+            color: #4a6cf7;
+        }
+        
+        .notice-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .notice-text {
+            font-size: 13px;
+            color: #495057;
+            flex: 1;
+        }
+        
+        .notice-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-notice {
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .btn-notice i {
+            margin-right: 5px;
+        }
+        
+        .btn-notice:hover {
+            background: #3a5cd8;
+        }
+        
+        .btn-notice.download {
+            background: #28a745;
+        }
+        
+        .btn-notice.download:hover {
+            background: #218838;
+        }
+        
+        .form-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .section-title {
+            background-color: #f0f5ff;
+            padding: 8px;
+            margin: -12px -12px 10px -12px;
+            border-bottom: 1px solid #ddd;
+            font-weight: 600;
+            color: #4a6cf7;
+            font-size: 14px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .grid-header {
+            text-align: center;
+            font-weight: 600;
+            font-size: 11px;
+            color: #4a6cf7;
+            padding: 4px;
+        }
+        
+        .form-row {
+            display: contents;
+        }
+        
+        .form-row label {
+            padding: 6px 4px;
+            font-weight: 500;
+            color: #333;
+            font-size: 13px;
+        }
+        
+        .form-row input, 
+        .form-row select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            text-align: center;
+            transition: border 0.3s;
+        }
+        
+        .form-row input:focus, 
+        .form-row select:focus {
+            border-color: #4a6cf7;
+            outline: none;
+        }
+        
+        .sub-section-title {
+            font-weight: 600;
+            color: #2c5cc7;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px dashed #ccc;
+            font-size: 13px;
+            grid-column: 1 / span 3;
+        }
+        
+        .btn {
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-generate {
+            background: #4a6cf7;
+            width: 100%;
+        }
+        
+        .btn-generate:hover {
+            background: #3a5cd8;
+        }
+        
+        .btn-generate:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-download {
+            background: #28a745;
+            width: 100%;
+            margin-top: 12px;
+            display: none;
+        }
+        
+        .btn-download:hover {
+            background: #218838;
+        }
+        
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            margin-top: 15px;
+        }
+        
+        #result {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: 500;
+            min-height: 20px;
+        }
+        
+        .success-message {
+            color: #28a745;
+            background-color: #f8f9fa;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 4px solid #28a745;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        
+        .download-fallback {
+            margin-top: 15px;
+            text-align: center;
+            padding: 12px;
+            background-color: #fff3cd;
+            border-radius: 4px;
+            border-left: 4px solid #ffc107;
+            color: #856404;
+            display: none;
+            font-size: 13px;
+        }
+        
+        .info-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .info-group .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .info-group .form-group label {
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        
+        .info-group .form-group input,
+        .info-group .form-group select {
+            flex: 1;
+            width: 100%;
+            text-align: left;
+            padding: 8px;
+            font-size: 13px;
+        }
+        
+        .certification-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        
+        .certification-content {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .certification-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .certification-row .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .certification-row .form-group label {
+            font-size: 13px;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        
+        .certification-row .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .certification-statement {
+            font-size: 13px;
+            color: #495057;
+            line-height: 1.5;
+            margin-top: 8px;
+        }
+
+        .attachments-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        .image-slot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 10px;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            background: white;
+        }
+        .image-slot label.slot-label { font-weight: 600; color: #4a6cf7; min-width: 70px; }
+        .image-slot input[type="file"] { font-size: 13px; }
+        .image-slot input[type="text"] { flex: 1; min-width: 120px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+        .image-slot .thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; }
+        .image-slot .remove-slot { background: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .image-slot .remove-slot:hover { background: #c82333; }
+        .add-more-images { margin-top: 10px; }
+        .add-more-images button { background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .add-more-images button:hover { background: #218838; }
+        .add-more-images button:disabled { background: #6c757d; cursor: not-allowed; }
+        .image-slot .upload-status { font-size: 12px; color: #666; }
+        
+    </style>
+</head>
+<body>
+    <!-- Hidden download link for guide PDF -->
+    <a id="guideDownloadLink" style="display: none;"></a>
+    
+    <!-- Header Section -->
+    <div class="header">
+        <h1>BAHAGIAN TEKNOLOGI MAKLUMAT DAN KOMUNIKASI &<br>KESELAMATAN KESIHATAN PEKERJAAN<br>LAPORAN PRESTASI KESELAMATAN & KESIHATAN PEKERJAAN (KKP)</h1>
+    </div>
+    
+    <!-- Main Form Container -->
+    <div class="container">
+        <form id="kkpForm">
+            
+            <!-- New Notice Section -->
+            <div class="notice-section">
+                <div class="notice-title">
+                    <i>📋</i> PANDUAN MENGISI LAPORAN
+                </div>
+                <div class="notice-content">
+                    <div class="notice-text">
+                        Sila rujuk panduan ini untuk maklumat tentang cara mengisi borang laporan dengan betul.
+                    </div>
+                    <div class="notice-buttons">
+                        <a href="#" class="btn-notice" id="viewGuideBtn">
+                            <i>👁️</i> Lihat Panduan
+                        </a>
+                        <a href="#" class="btn-notice download" id="downloadGuideBtn">
+                            <i>📥</i> Muat Turun Panduan
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section 1: Division Information -->
+            <div class="form-section">
+                <div class="section-title">MAKLUMAT BAHAGIAN/ZON/UNIT</div>
+                <div class="info-group">
+                    <div class="form-group">
+                        <label for="division">Bahagian/Zon/Unit:</label>
+                        <input type="text" id="division" name="division" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="quarter">Suku Pelaporan:</label>
+                        <select id="quarter" name="quarter" required>
+                            <option value="">-- Pilih Suku --</option>
+                            <option value="Suku 1">Suku 1 (JANUARI - MAC)</option>
+                            <option value="Suku 2">Suku 2 (APRIL - JUN)</option>
+                            <option value="Suku 3">Suku 3 (JULAI - SEPTEMBER)</option>
+                            <option value="Suku 4">Suku 4 (OKTOBER - DISEMBER)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reportDate">Tarikh Laporan:</label>
+                        <input type="date" id="reportDate" name="reportDate" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Statistics -->
+            <div class="form-section">
+                <div class="section-title">SEKSYEN A : STATISTIK</div>
+                <div class="form-grid">
+                    <div class="grid-header"></div>
+                    <div class="grid-header">BILANGAN</div>
+                    <div class="grid-header">BILANGAN TAHUN INI</div>
+                    
+                    <div class="form-row">
+                        <label for="totalWorkers">1. Jumlah Bilangan Pekerja:</label>
+                        <input type="number" id="totalWorkers" name="totalWorkers" min="0" value="0">
+                        <input type="number" id="totalWorkersYTD" name="totalWorkersYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="sickLeave">2. Jumlah Cuti Sakit Pekerja Disebabkan Kemalangan:</label>
+                        <input type="number" id="sickLeave" name="sickLeave" min="0" value="0">
+                        <input type="number" id="sickLeaveYTD" name="sickLeaveYTD" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Accident Records -->
+            <div class="form-section">
+                <div class="section-title">SEKSYEN B : REKOD KES KEMALANGAN</div>
+                <div class="form-grid">
+                    <div class="grid-header"></div>
+                    <div class="grid-header">BILANGAN KES</div>
+                    <div class="grid-header">BILANGAN KES TAHUN INI</div>
+                    
+                    <!-- 1. Major Accident Cases -->
+                    <div class="form-row">
+                        <div class="sub-section-title">1. Kes Kemalangan Major</div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="deathCases">1.1 Kes Kematian:</label>
+                        <input type="number" id="deathCases" name="deathCases" min="0" value="0">
+                        <input type="number" id="deathCasesYTD" name="deathCasesYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="severeAccidents">1.2 Kes Kemalangan Parah (Cuti Sakit ≥ 5 Hari):</label>
+                        <input type="number" id="severeAccidents" name="severeAccidents" min="0" value="0">
+                        <input type="number" id="severeAccidentsYTD" name="severeAccidentsYTD" min="0" value="0">
+                    </div>
+                    
+                    <!-- 2. Minor Accident Cases -->
+                    <div class="form-row">
+                        <div class="sub-section-title">2. Kes Kemalangan Minor</div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="medicalCases">2.1 Kes Rawatan Perubatan (Cuti Sakit < 5 Hari):</label>
+                        <input type="number" id="medicalCases" name="medicalCases" min="0" value="0">
+                        <input type="number" id="medicalCasesYTD" name="medicalCasesYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="firstAidCases">2.2 Kes Rawatan Kecil (First Aid):</label>
+                        <input type="number" id="firstAidCases" name="firstAidCases" min="0" value="0">
+                        <input type="number" id="firstAidCasesYTD" name="firstAidCasesYTD" min="0" value="0">
+                    </div>
+                    
+                    <!-- REMOVED: Penyakit Pekerjaan from here (moved to Seksyen C) -->
+                    
+                    <!-- 3. No Injury Accident Cases -->
+                    <div class="form-row">
+                        <div class="sub-section-title">3. Kes Kemalangan Tiada Kecederaan</div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="fireCases">3.1 Kes Kebakaran:</label>
+                        <input type="number" id="fireCases" name="fireCases" min="0" value="0">
+                        <input type="number" id="fireCasesYTD" name="fireCasesYTD" min="0" value="0">
+                    </div>
+                
+                    <div class="form-row">
+                        <label for="propertyDamage">3.2 Kes Kerosakan Harta Benda:</label>
+                        <input type="number" id="propertyDamage" name="propertyDamage" min="0" value="0">
+                        <input type="number" id="propertyDamageYTD" name="propertyDamageYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="nearMiss">3.3 Kes Kejadian Hampir (Near Miss):</label>
+                        <input type="number" id="nearMiss" name="nearMiss" min="0" value="0">
+                        <input type="number" id="nearMissYTD" name="nearMissYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="otherIncidents">3.4 Lain-lain insiden:</label>
+                        <input type="number" id="otherIncidents" name="otherIncidents" min="0" value="0">
+                        <input type="number" id="otherIncidentsYTD" name="otherIncidentsYTD" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Health-related Cases -->
+            <div class="form-section">
+                <div class="section-title">SEKSYEN C : REKOD KES BERKAITAN KESIHATAN</div>
+                <div class="form-grid">
+                    <div class="grid-header"></div>
+                    <div class="grid-header">BILANGAN KES</div>
+                    <div class="grid-header">BILANGAN KES TAHUN INI</div>
+                    
+                    <!-- 1. Penyakit Pekerjaan (moved from Seksyen B) -->
+                    <div class="form-row">
+                        <label for="occupationalDisease">1. Kes Penyakit Pekerjaan:</label>
+                        <input type="number" id="occupationalDisease" name="occupationalDisease" min="0" value="0">
+                        <input type="number" id="occupationalDiseaseYTD" name="occupationalDiseaseYTD" min="0" value="0">
+                    </div>
+                    
+                    <!-- 2. Penyakit Berjangkit -->
+                    <div class="form-row">
+                        <label for="infectiousDisease">2. Kes Penyakit Berjangkit:</label>
+                        <input type="number" id="infectiousDisease" name="infectiousDisease" min="0" value="0">
+                        <input type="number" id="infectiousDiseaseYTD" name="infectiousDiseaseYTD" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 5: OSH Programs -->
+            <div class="form-section">
+                <div class="section-title">SEKSYEN D : PROGRAM KKP</div>
+                <div class="form-grid">
+                    <div class="grid-header"></div>
+                    <div class="grid-header">BILANGAN</div>
+                    <div class="grid-header">BILANGAN TAHUN INI</div>
+                    
+                    <div class="form-row">
+                        <label for="meetings">1. Jumlah Mesyuarat KKP:</label>
+                        <input type="number" id="meetings" name="meetings" min="0" value="0">
+                        <input type="number" id="meetingsYTD" name="meetingsYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="trainings">2. Jumlah Latihan KKP:</label>
+                        <input type="number" id="trainings" name="trainings" min="0" value="0">
+                        <input type="number" id="trainingsYTD" name='trainingsYTD' min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="briefings">3. Jumlah Taklimat/Toolbox:</label>
+                        <input type="number" id="briefings" name="briefings" min="0" value="0">
+                        <input type="number" id="briefingsYTD" name="briefingsYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="inspections">4. Jumlah Pemeriksaan KKP (Pemeriksaan Dalaman & Luaran):</label>
+                        <input type="number" id="inspections" name="inspections" min="0" value="0">
+                        <input type="number" id="inspectionsYTD" name="inspectionsYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="uauc">5. Pelaporan Unsafe Act Unsafe Condition (UAUC):</label>
+                        <input type="number" id="uauc" name="uauc" min="0" value="0">
+                        <input type="number" id="uaucYTD" name="uaucYTD" min="0" value="0">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label for="otherActivities">6. Lain-lain (Contohnya, Kempen atau Promosi Berkaitan KKP):</label>
+                        <input type="number" id="otherActivities" name="otherActivities" min="0" value="0">
+                        <input type="number" id="otherActivitiesYTD" name="otherActivitiesYTD" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section 6: Certification Section -->
+            <div class="certification-section">
+                <div class="section-title">SEKSYEN E : PERAKUAN</div>
+                <div class="certification-content">
+                    <div class="certification-row">
+                        <div class="form-group">
+                            <label for="certifierName">Nama Pegawai yang Melengkapkan:</label>
+                            <input type="text" id="certifierName" name="certifierName" required>
+                        </div>
+                    </div>
+                    <div class="certification-statement">
+                        Saya dengan ini memperakui bahawa maklumat yang diberikan dalam laporan ini adalah benar dan tepat.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 7: Attachments (optional images) -->
+            <div class="form-section attachments-section">
+                <div class="section-title">LAMPIRAN / ATTACHMENTS (Pilihan)</div>
+                <p style="font-size: 13px; color: #666; margin-bottom: 12px;">Anda boleh memuat naik sehingga 20 foto. Klik "Tambah slot" untuk menambah lebih banyak.</p>
+                <div id="imageSlotsContainer"></div>
+                <div class="add-more-images">
+                    <button type="button" id="addMoreImagesBtn">Tambah slot</button>
+                </div>
+            </div>
+            
+            <!-- Buttons -->
+            <div class="button-container">
+                <button type="submit" class="btn btn-generate" id="submitBtn">Jana Laporan PDF</button>
+                <button type="button" class="btn btn-download" id="downloadBtn">Muat Turun PDF</button>
+            </div>
+        </form>
+        
+        <!-- Result and fallback messages -->
+        <div id="result"></div>
+        <div class="download-fallback" id="downloadFallback">
+            Jika muat turun tidak bermula secara automatik, sila klik butang di atas.
+        </div>
+    </div>
+
+    <script>
+        // Your Firebase config (shared)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCWtgP5HtBZblPqqmUYTvi55fCkmkbc4v8",
+            authDomain: "lpkkp-b7bde.firebaseapp.com",
+            projectId: "lpkkp-b7bde",
+            storageBucket: "lpkkp-b7bde.firebasestorage.app",
+            messagingSenderId: "190479971031",
+            appId: "1:190479971031:web:1b6e84893cb3f67fd37692",
+            measurementId: "G-H7KBNRKEJX"
+        };
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Cloudinary config (replace with your cloud name and unsigned upload preset)
+        const CLOUDINARY_CLOUD_NAME = 'YOUR_CLOUD_NAME';
+        const CLOUDINARY_UPLOAD_PRESET = 'YOUR_UPLOAD_PRESET';
+        const MAX_IMAGES = 20;
+        const IMAGE_MAX_WIDTH = 1200;
+        const IMAGE_QUALITY = 0.8;
+
+        let imageSlots = [];
+
+        function resizeImage(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > IMAGE_MAX_WIDTH) {
+                        h = (h * IMAGE_MAX_WIDTH) / w;
+                        w = IMAGE_MAX_WIDTH;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(blob => resolve(blob || file), 'image/jpeg', IMAGE_QUALITY);
+                };
+                img.onerror = () => reject(new Error('Failed to load image'));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        async function uploadToCloudinary(blob) {
+            const formData = new FormData();
+            formData.append('file', blob);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+            const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+                method: 'POST',
+                body: formData
+            });
+            if (!res.ok) throw new Error('Upload failed');
+            const json = await res.json();
+            return json.secure_url;
+        }
+
+        function renderImageSlots() {
+            const container = document.getElementById('imageSlotsContainer');
+            container.innerHTML = imageSlots.map((slot, index) => {
+                const photoNum = index + 1;
+                const thumb = slot.dataUrl ? `<img class="thumb" src="${slot.dataUrl}" alt="Photo ${photoNum}">` : '';
+                const status = slot.uploading ? '<span class="upload-status">Memuat naik...</span>' : (slot.url ? '<span class="upload-status">✓</span>' : '');
+                return `
+                    <div class="image-slot" data-index="${index}">
+                        <label class="slot-label">Photo ${photoNum}</label>
+                        <input type="file" accept="image/*" class="slot-file" data-index="${index}">
+                        <input type="text" class="slot-caption" placeholder="Caption (pilihan)" data-index="${index}" value="${(slot.caption || '').replace(/"/g, '&quot;')}">
+                        ${thumb}
+                        ${status}
+                        <button type="button" class="remove-slot" data-index="${index}">Buang</button>
+                    </div>`;
+            }).join('');
+            container.querySelectorAll('.slot-file').forEach(input => {
+                input.addEventListener('change', async (e) => {
+                    const idx = parseInt(e.target.dataset.index, 10);
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    imageSlots[idx].uploading = true;
+                    renderImageSlots();
+                    try {
+                        const blob = await resizeImage(file);
+                        const url = await uploadToCloudinary(blob);
+                        const fr = new FileReader();
+                        fr.onload = () => {
+                            imageSlots[idx].url = url;
+                            imageSlots[idx].dataUrl = fr.result;
+                            imageSlots[idx].uploading = false;
+                            imageSlots[idx].caption = imageSlots[idx].caption || '';
+                            renderImageSlots();
+                        };
+                        fr.readAsDataURL(blob);
+                    } catch (err) {
+                        console.error(err);
+                        imageSlots[idx].uploading = false;
+                        alert('Gagal memuat naik. Sila cuba lagi.');
+                        renderImageSlots();
+                    }
+                });
+            });
+            container.querySelectorAll('.slot-caption').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.dataset.index, 10);
+                    imageSlots[idx].caption = e.target.value.trim();
+                });
+            });
+            container.querySelectorAll('.remove-slot').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.index, 10);
+                    imageSlots.splice(idx, 1);
+                    renumberImageSlots();
+                });
+            });
+            document.getElementById('addMoreImagesBtn').disabled = imageSlots.length >= MAX_IMAGES;
+        }
+
+        function renumberImageSlots() {
+            renderImageSlots();
+        }
+
+        function addImageSlot() {
+            if (imageSlots.length >= MAX_IMAGES) return;
+            imageSlots.push({ url: null, caption: '', dataUrl: null, uploading: false });
+            renderImageSlots();
+        }
+
+        function getImagesArray() {
+            return imageSlots
+                .filter(s => s.url)
+                .map(s => ({ url: s.url, caption: s.caption || '' }));
+        }
+
+        // Protect page: require authenticated user
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                localStorage.removeItem('userEmail');
+                window.location.href = 'login.html';
+            } else {
+                const email = user.email || '';
+                localStorage.setItem('userEmail', email);
+            }
+        });
+
+        // Make jsPDF available globally
+        window.jsPDF = window.jspdf.jsPDF;
+        
+        // Store PDF data only in memory for download
+        let pdfData = null;
+
+        // Function to handle form submission
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            // Disable submit button to prevent double submission
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Menjana dan Menyimpan...';
+            
+            // Collect all form data
+            const formData = collectFormData();
+            
+            try {
+                // Generate the PDF first
+                pdfData = generatePdf(formData);
+                
+                // Add timestamp and user info (no pdfData stored)
+                const currentUser = auth.currentUser;
+                const createdByEmail = currentUser && currentUser.email
+                    ? currentUser.email
+                    : (localStorage.getItem('userEmail') || 'Unknown');
+
+                const reportData = {
+                    ...formData,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: createdByEmail,
+                    status: 'submitted'
+                };
+                
+                // Save to Firestore
+                await db.collection("kkpReports").add(reportData);
+                
+                // Show the download button
+                document.getElementById('downloadBtn').style.display = 'block';
+                
+                // Try to download automatically
+                const downloadSuccess = tryDownload(pdfData);
+                
+                // Show appropriate message based on download success
+                showResultMessage(downloadSuccess, true);
+                
+            } catch (error) {
+                console.error("Error saving report: ", error);
+                showResultMessage(false, false);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Jana Laporan PDF';
+            }
+        }
+        
+        // Function to collect all form data
+        function collectFormData() {
+            return {
+                // Division information
+                division: document.getElementById('division').value,
+                quarter: document.getElementById('quarter').value,
+                reportDate: document.getElementById('reportDate').value,
+                
+                // Section A: Statistics
+                totalWorkers: document.getElementById('totalWorkers').value,
+                totalWorkersYTD: document.getElementById('totalWorkersYTD').value,
+                sickLeave: document.getElementById('sickLeave').value,
+                sickLeaveYTD: document.getElementById('sickLeaveYTD').value,
+                
+                // Section B: Accident Records
+                deathCases: document.getElementById('deathCases').value,
+                deathCasesYTD: document.getElementById('deathCasesYTD').value,
+                severeAccidents: document.getElementById('severeAccidents').value,
+                severeAccidentsYTD: document.getElementById('severeAccidentsYTD').value,
+                medicalCases: document.getElementById('medicalCases').value,
+                medicalCasesYTD: document.getElementById('medicalCasesYTD').value,
+                firstAidCases: document.getElementById('firstAidCases').value,
+                firstAidCasesYTD: document.getElementById('firstAidCasesYTD').value,
+                // REMOVED: occupationalDisease and occupationalDiseaseYTD from here
+                
+                fireCases: document.getElementById('fireCases').value,
+                fireCasesYTD: document.getElementById('fireCasesYTD').value,
+                propertyDamage: document.getElementById('propertyDamage').value,
+                propertyDamageYTD: document.getElementById('propertyDamageYTD').value,
+                nearMiss: document.getElementById('nearMiss').value,
+                nearMissYTD: document.getElementById('nearMissYTD').value,
+                otherIncidents: document.getElementById('otherIncidents').value,
+                otherIncidentsYTD: document.getElementById('otherIncidentsYTD').value,
+                
+                // Section C: Health-related Cases (now includes Penyakit Pekerjaan)
+                occupationalDisease: document.getElementById('occupationalDisease').value,
+                occupationalDiseaseYTD: document.getElementById('occupationalDiseaseYTD').value,
+                infectiousDisease: document.getElementById('infectiousDisease').value,
+                infectiousDiseaseYTD: document.getElementById('infectiousDiseaseYTD').value,
+                
+                // Section D: OSH Programs
+                meetings: document.getElementById('meetings').value,
+                meetingsYTD: document.getElementById('meetingsYTD').value,
+                trainings: document.getElementById('trainings').value,
+                trainingsYTD: document.getElementById('trainingsYTD').value,
+                briefings: document.getElementById('briefings').value,
+                briefingsYTD: document.getElementById('briefingsYTD').value,
+                inspections: document.getElementById('inspections').value,
+                inspectionsYTD: document.getElementById('inspectionsYTD').value,
+                uauc: document.getElementById('uauc').value,
+                uaucYTD: document.getElementById('uaucYTD').value,
+                otherActivities: document.getElementById('otherActivities').value,
+                otherActivitiesYTD: document.getElementById('otherActivitiesYTD').value,
+                
+                // Section E: Certification
+                certifierName: document.getElementById('certifierName').value
+            };
+        }
+        
+        // Function to show result message
+        function showResultMessage(downloadSuccess, saveSuccess) {
+            if (saveSuccess && downloadSuccess) {
+                document.getElementById('result').innerHTML = `
+                    <div class="success-message">
+                        ✓ Laporan berjaya disimpan, dijana dan dimuat turun!
+                    </div>
+                `;
+            } else if (saveSuccess) {
+                document.getElementById('result').innerHTML = `
+                    <div class="success-message">
+                        ✓ Laporan berjaya disimpan dan dijana! Sila gunakan butang untuk muat turun.
+                    </div>
+                `;
+                document.getElementById('downloadFallback').style.display = 'block';
+            } else {
+                document.getElementById('result').innerHTML = `
+                    <div class="success-message" style="color: #dc3545; border-left-color: #dc3545;">
+                        ✗ Ralat berlaku. Sila cuba lagi.
+                    </div>
+                `;
+            }
+        }
+        
+        // Function to handle manual download button click
+        function handleDownloadClick() {
+            if (pdfData) {
+                const date = new Date().toISOString().slice(0, 10);
+                pdfData.save(`Laporan_KKP_${date}.pdf`);
+            }
+        }
+        
+        // Function to add logo to PDF
+        function addLogoToPdf(doc) {
+            try {
+                // Simple text-based logo (replace with your actual logo base64 when ready)
+                doc.setFontSize(8);
+                doc.setTextColor(100, 100, 100);
+                // doc.text('LOGO BAHAGIAN', 160, 20);
+                doc.text('', 160, 20);
+                
+                // Logo base64 would be added here if available
+                // const logoBase64 = '...';
+                // doc.addImage(logoBase64, 'PNG', 175, 3, 25, 0);
+                
+            } catch (error) {
+                console.log('Logo not added, continuing without it');
+            }
+        }
+
+        // Function to generate the PDF document
+        function generatePdf(data) {
+            const doc = new jsPDF();
+            const date = new Date(data.reportDate).toLocaleDateString('ms-MY');
+            let yPosition = 15;
+
+            // Add logo to top right
+            addLogoToPdf(doc);
+
+            // Document Title - Reduced font size and spacing
+            yPosition = addDocumentTitle(doc, yPosition);
+            yPosition = addDivisionInfo(doc, data, date, yPosition);
+            yPosition = addSectionA(doc, data, yPosition);
+            yPosition = addSectionB(doc, data, yPosition);
+            
+            // Check if we need a new page for Section C and D
+            if (yPosition > 150) {
+                doc.addPage();
+                yPosition = 15;
+            }
+            
+            yPosition = addSectionC(doc, data, yPosition);
+            yPosition = addSectionD(doc, data, yPosition);
+            
+            // Check if we need a new page for Section E
+            if (yPosition > 180) {
+                doc.addPage();
+                yPosition = 15;
+            }
+            
+            yPosition = addSectionE(doc, data, yPosition);
+            
+            return doc;
+        }
+        
+        // Function to add document title
+        function addDocumentTitle(doc, yPosition) {
+            doc.setFontSize(11.5);
+            doc.setTextColor(40, 40, 40);
+            doc.text("BAHAGIAN TEKNOLOGI MAKLUMAT DAN KOMUNIKASI &", 105, yPosition, { align: 'center' });
+            yPosition += 5;
+            doc.text("KESELAMATAN KESIHATAN PEKERJAAN", 105, yPosition, { align: 'center' });
+            yPosition += 5;
+            doc.text("LAPORAN PRESTASI KESELAMATAN & KESIHATAN PEKERJAAN (KKP)", 105, yPosition, { align: 'center' });
+            yPosition += 10;
+            
+            // Add separation line
+            doc.setDrawColor(0, 0, 0);
+            doc.setLineWidth(0.3);
+            doc.line(15, yPosition, 195, yPosition);
+            yPosition += 12;
+            
+            return yPosition;
+        }
+        
+        // Function to add division information
+        function addDivisionInfo(doc, data, date, yPosition) {
+            doc.setFontSize(11.5);
+            doc.setTextColor(0, 0, 0);
+            doc.text("MAKLUMAT BAHAGIAN/ZON/UNIT", 15, yPosition);
+            yPosition += 6;
+            
+            // Create table for MAKLUMAT BAHAGIAN/ZON/UNIT
+            const infoData = [
+                ["Bahagian/Zon/Unit", data.division],
+                ["Suku Pelaporan", data.quarter],
+                ["Tarikh Laporan", date]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                body: infoData,
+                theme: 'grid',
+                styles: {
+                    fontSize: 10,
+                    cellPadding: 2,
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.2,
+                    minCellHeight: 6
+                },
+                margin: { left: 15, right: 15 },
+                tableWidth: 'auto'
+            });
+            
+            return doc.lastAutoTable.finalY + 8;
+        }
+        
+        // Function to add Section A with uniform table styling
+        function addSectionA(doc, data, yPosition) {
+            doc.setFontSize(11.5);
+            doc.text("SEKSYEN A : STATISTIK", 15, yPosition);
+            yPosition += 6;
+            
+            // Create table for Section A
+            const sectionA = [
+                ["1. Jumlah Bilangan Pekerja", data.totalWorkers, data.totalWorkersYTD],
+                ["2. Jumlah Cuti Sakit Pekerja Disebabkan Kemalangan", data.sickLeave, data.sickLeaveYTD]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                head: [['PERKARA', 'BILANGAN', 'BILANGAN TAHUN INI']],
+                body: sectionA,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [13, 59, 44],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold',
+                    fontSize: 10,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 'auto', halign: 'left' },
+                    1: { cellWidth: 25, halign: 'center' },
+                    2: { cellWidth: 35, halign: 'center' }
+                },
+                styles: {
+                    fontSize: 10,
+                    cellPadding: 3,
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.2,
+                    minCellHeight: 7
+                },
+                margin: { left: 15, right: 15 }
+            });
+            
+            return doc.lastAutoTable.finalY + 8;
+        }
+
+        // Function to add Section B with uniform table styling (Penyakit Pekerjaan removed)
+        function addSectionB(doc, data, yPosition) {
+            doc.setFontSize(11.5);
+            doc.text("SEKSYEN B : REKOD KES KEMALANGAN", 15, yPosition);
+            yPosition += 6;
+            
+            // Create table for Section B with updated structure (Penyakit Pekerjaan removed)
+            const sectionB = [
+                ["1. Kes Kemalangan Major (Cuti Sakit >= 5 Hari)", "", ""],
+                ["1.1 Kes Kematian", data.deathCases, data.deathCasesYTD],
+                ["1.2 Kes Kemalangan Parah (Cuti Sakit >= 5 Hari)", data.severeAccidents, data.severeAccidentsYTD],
+                ["2. Kes Kemalangan Minor (Cuti Sakit < 5 Hari)", "", ""],
+                ["2.1 Kes Rawatan Perubatan", data.medicalCases, data.medicalCasesYTD],
+                ["2.2 Kes Rawatan Kecil (First Aid)", data.firstAidCases, data.firstAidCasesYTD],
+                ["3. Kes Kemalangan Tiada Kecederaan", "", ""],
+                ["3.1 Kebakaran", data.fireCases, data.fireCasesYTD],
+                ["3.2 Kerosakan Harta Benda", data.propertyDamage, data.propertyDamageYTD],
+                ["3.3 Kejadian Hampir (Near Miss)", data.nearMiss, data.nearMissYTD],
+                ["3.4 Lain-lain insiden", data.otherIncidents, data.otherIncidentsYTD]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                head: [['PERKARA', 'BILANGAN KES', 'BILANGAN KES TAHUN INI']],
+                body: sectionB,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [13, 59, 44],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold',
+                    fontSize: 10,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 'auto', halign: 'left' },
+                    1: { cellWidth: 25, halign: 'center' },
+                    2: { cellWidth: 35, halign: 'center' }
+                },
+                styles: {
+                    fontSize: 9.5,
+                    cellPadding: 3,
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.2,
+                    minCellHeight: 7
+                },
+                margin: { left: 15, right: 15 },
+                didParseCell: function(data) {
+                    // Style for section headers
+                    if (data.cell.raw === "" && (data.row.index === 0 || data.row.index === 3 || data.row.index === 6)) {
+                        data.cell.styles.fillColor = [240, 240, 240];
+                        data.cell.styles.fontStyle = 'bold';
+                        data.cell.styles.halign = 'left';
+                    }
+                }
+            });
+            
+            return doc.lastAutoTable.finalY + 8;
+        }
+
+        // Function to add Section C with uniform table styling (now includes Penyakit Pekerjaan)
+        function addSectionC(doc, data, yPosition) {
+            doc.setFontSize(11.5);
+            doc.text("SEKSYEN C : REKOD KES BERKAITAN KESIHATAN", 15, yPosition);
+            yPosition += 6;
+            
+            // Create table for Section C (now with both items)
+            const sectionC = [
+                ["1. Kes Penyakit Pekerjaan", data.occupationalDisease, data.occupationalDiseaseYTD],
+                ["2. Kes Penyakit Berjangkit", data.infectiousDisease, data.infectiousDiseaseYTD]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                head: [['PERKARA', 'BILANGAN KES', 'BILANGAN KES TAHUN INI']],
+                body: sectionC,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [13, 59, 44],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold',
+                    fontSize: 10,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 'auto', halign: 'left' },
+                    1: { cellWidth: 25, halign: 'center' },
+                    2: { cellWidth: 35, halign: 'center' }
+                },
+                styles: {
+                    fontSize: 10,
+                    cellPadding: 3,
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.2,
+                    minCellHeight: 7
+                },
+                margin: { left: 15, right: 15 }
+            });
+            
+            return doc.lastAutoTable.finalY + 8;
+        }
+
+        // Function to add Section D with uniform table styling
+        function addSectionD(doc, data, yPosition) {
+            doc.setFontSize(11.5);
+            doc.text("SEKSYEN D : PROGRAM KKP", 15, yPosition);
+            yPosition += 6;
+            
+            // Create table for Section D
+            const sectionD = [
+                ["1. Jumlah Mesyuarat KKP", data.meetings, data.meetingsYTD],
+                ["2. Jumlah Latihan KKP", data.trainings, data.trainingsYTD],
+                ["3. Jumlah Taklimat/Toolbox", data.briefings, data.briefingsYTD],
+                ["4. Jumlah Pemeriksaan KKP (Pemeriksaan Dalaman & Luaran)", data.inspections, data.inspectionsYTD],
+                ["5. Pelaporan Unsafe Act Unsafe Condition (UAUC)", data.uauc, data.uaucYTD],
+                ["6. Lain-lain (Contohnya, Kempen atau Promosi Berkaitan KKP)", data.otherActivities, data.otherActivitiesYTD]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                head: [['PERKARA', 'BILANGAN', 'BILANGAN TAHUN INI']],
+                body: sectionD,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [13, 59, 44],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold',
+                    fontSize: 10,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 'auto', halign: 'left' },
+                    1: { cellWidth: 25, halign: 'center' },
+                    2: { cellWidth: 35, halign: 'center' }
+                },
+                styles: {
+                    fontSize: 9.5,
+                    cellPadding: 3,
+                    lineColor: [0, 0, 0],
+                    lineWidth: 0.2,
+                    minCellHeight: 7
+                },
+                margin: { left: 15, right: 15 }
+            });
+            
+            return doc.lastAutoTable.finalY + 8;
+        }
+        
+        // Function to add Section E (Certification)
+        function addSectionE(doc, data, yPosition) {
+            doc.setFontSize(11.5);
+            doc.text("SEKSYEN E : PERAKUAN", 15, yPosition);
+            yPosition += 10;
+            
+            // Add certification statement
+            doc.setFontSize(10);
+            doc.text("Saya dengan ini memperakui bahawa maklumat yang diberikan dalam laporan ini adalah benar dan tepat.", 20, yPosition);
+            yPosition += 5;
+            
+            // Add certifier name only
+            doc.text("Nama Pegawai yang Melengkapkan:", 20, yPosition);
+            doc.text(data.certifierName, 79, yPosition);
+            yPosition += 15;
+            
+            return yPosition;
+        }
+        
+        // Function to try downloading the PDF
+        function tryDownload(pdfData) {
+            try {
+                const date = new Date().toISOString().slice(0, 10);
+                pdfData.save(`Laporan_KKP_${date}.pdf`);
+                return true;
+            } catch (error) {
+                console.error("Error downloading PDF: ", error);
+                return false;
+            }
+        }
+        
+        // Function to handle guide viewing
+        function handleGuideView() {
+            // Open the PDF guide in a new tab
+            const guideUrl = 'Panduan_Laporan_KKP.pdf';
+            window.open(guideUrl, '_blank');
+        }
+        
+        // Function to handle guide downloading
+        function handleGuideDownload() {
+            // Create a temporary link to download the PDF guide
+            const guideUrl = 'Panduan_Laporan_KKP.pdf';
+            const downloadLink = document.getElementById('guideDownloadLink');
+            downloadLink.href = guideUrl;
+            downloadLink.download = 'Panduan_Laporan_KKP.pdf';
+            downloadLink.click();
+        }
+        
+        // Set default date values
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reportDate').value = today;
+        }
+        
+        // Initialize the form
+        function initializeForm() {
+            // Set default dates
+            setDefaultDates();
+            
+            // Add event listeners
+            document.getElementById('kkpForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('downloadBtn').addEventListener('click', handleDownloadClick);
+            document.getElementById('viewGuideBtn').addEventListener('click', handleGuideView);
+            document.getElementById('downloadGuideBtn').addEventListener('click', handleGuideDownload);
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initializeForm);
+    </script>
+</body>
+</html>
+
