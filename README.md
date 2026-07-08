@@ -1,3 +1,5 @@
+#TRIAL ONLY
+
 # Laporan-Khas-KKP
 
 KKP (Keselamatan & Kesihatan Pekerjaan) performance reporting system. Users log in with Firebase Authentication, submit quarterly reports via a web form, and view/download PDFs generated on demand from Firestore data.
